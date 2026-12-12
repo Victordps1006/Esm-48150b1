@@ -11,12 +11,13 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from huawei_esm48100 import BatterySnapshot
 
 from . import HuaweiEsm48100ConfigEntry
-from .const import MODULE_MODES
+from .const import DOMAIN, MODULE_MODES
 from .entity import HuaweiEsm48100Entity, HuaweiEsmBankEntity
 from .module_info import cell_layout, module_model
 
@@ -152,7 +153,7 @@ SENSORS = (
     EsmSensorDefinition(
         "cell_count",
         lambda data: data.cell_count,
-        "cells",
+        None,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
@@ -164,7 +165,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up decoded and per-cell sensors."""
-    del hass
+    registry = er.async_get(hass)
     entities: list[SensorEntity] = []
     batteries = entry.runtime_data.coordinator.data.batteries
     for slave_address, snapshot in batteries.items():
@@ -185,10 +186,18 @@ async def async_setup_entry(
             ModuleExtraSensor(entry, slave_address, description)
             for description in MODULE_EXTRA_SENSORS
         )
-        entities.extend(
-            ModuleInfoSensor(entry, slave_address, description)
-            for description in MODULE_INFO_SENSORS
-        )
+        info = entry.runtime_data.coordinator.data.info.get(slave_address)
+        for description in MODULE_INFO_SENSORS:
+            if description.key in OPTIONAL_INFO_KEYS and (
+                info is None or description.value(info) is None
+            ):
+                unique_id = f"{entry.entry_id}_{slave_address:02x}_{description.key}"
+                if entity_id := registry.async_get_entity_id(
+                    "sensor", DOMAIN, unique_id
+                ):
+                    registry.async_remove(entity_id)
+                continue
+            entities.append(ModuleInfoSensor(entry, slave_address, description))
     entities.extend(
         BankSensor(entry, description) for description in BANK_SENSORS
     )
@@ -351,6 +360,9 @@ def _layout_attributes(info: Any, snapshot: BatterySnapshot) -> dict[str, Any]:
         ),
     }
 
+
+# Not every model has these registers; skipped when they read as zero.
+OPTIONAL_INFO_KEYS = {"ambient_temperature", "bms_temperature"}
 
 MODULE_INFO_SENSORS = (
     ExtraSensorDefinition(

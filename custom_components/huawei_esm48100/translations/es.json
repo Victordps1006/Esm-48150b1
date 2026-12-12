@@ -166,7 +166,8 @@
         "name": "Tensión del bus"
       },
       "cell_count": {
-        "name": "Número de celdas"
+        "name": "Número de celdas",
+        "unit_of_measurement": "celdas"
       },
       "cell_temperature": {
         "name": "Temperatura celda {number}"

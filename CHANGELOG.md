@@ -2,6 +2,12 @@
 
 All notable changes to this integration will be documented in this file.
 
+## 0.3.1 - 2026-12-12
+
+- Ambient and BMS temperature are not created when the module answers
+  zeros (ESM-48150B1 does not have them); stale entities are removed.
+- Cell count unit is translated ("celdas" in Spanish).
+
 ## 0.3.0 - 2026-12-12
 
 - Model from the rated capacity register (0x0107), cell-count fallback now

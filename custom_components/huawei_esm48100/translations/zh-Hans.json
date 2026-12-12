@@ -166,7 +166,8 @@
         "name": "母线电压"
       },
       "cell_count": {
-        "name": "电芯数量"
+        "name": "电芯数量",
+        "unit_of_measurement": "cells"
       },
       "cell_temperature": {
         "name": "电芯 {number} 温度"

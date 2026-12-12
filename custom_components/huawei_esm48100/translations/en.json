@@ -166,7 +166,8 @@
         "name": "Bus voltage"
       },
       "cell_count": {
-        "name": "Cell count"
+        "name": "Cell count",
+        "unit_of_measurement": "cells"
       },
       "cell_temperature": {
         "name": "Cell {number} temperature"

@@ -25,7 +25,8 @@ conservando entidades e historial.
   **Módulo sin datos**.
 - **Por módulo (diagnóstico, se lee cada ~10 min):** capacidad nominal,
   corriente máxima de carga/descarga que permite el BMS, umbrales de alarma y
-  protección de celda y de módulo, temperatura ambiente y del BMS.
+  protección de celda y de módulo, y temperatura ambiente y del BMS en los
+  modelos que la tienen (la ESM-48150B1 no).
 - **Tensión real de las celdas** (suma de los grupos), que sí sigue el estado
   de carga, a diferencia de la tensión de bus.
 - **Modelo real** en el nombre del dispositivo (por la capacidad que informa

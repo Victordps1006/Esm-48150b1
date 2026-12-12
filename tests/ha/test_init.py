@@ -60,8 +60,8 @@ async def test_setup_creates_two_devices_and_read_only_entities(
     assert entry.runtime_data.transport is mock_protocol.transport
     assert set(entry.runtime_data.coordinator.data.batteries) == {0xD6, 0xD7}
     entries = _entries_for_config_entry(hass, entry.entry_id)
-    assert len(entries) == 125
-    assert sum(item.entity_id.startswith("sensor.") for item in entries) == 121
+    assert len(entries) == 121
+    assert sum(item.entity_id.startswith("sensor.") for item in entries) == 117
     assert sum(
         item.entity_id.startswith("binary_sensor.") for item in entries
     ) == 4
@@ -266,7 +266,7 @@ async def test_explicit_controls_create_entities_without_writing(
     entry = await _setup_entry(hass, data, protocol_factory)
 
     entries = _entries_for_config_entry(hass, entry.entry_id)
-    assert len(entries) == 135
+    assert len(entries) == 131
     assert sum(item.entity_id.startswith("number.") for item in entries) == 6
     assert sum(item.entity_id.startswith("switch.") for item in entries) == 4
     for client in mock_protocol.clients:
@@ -427,8 +427,11 @@ async def test_module_info_sensors(
     pack = hass.states.get(prefix + "pack_high_voltage_alarm")
     assert pack.state == "54.0"
     assert pack.attributes["undervoltage_protection"] == 40.5
-    assert hass.states.get(prefix + "ambient_temperature").state == "19.0"
-    assert hass.states.get(prefix + "bms_temperature").state == "24.0"
+    assert hass.states.get(prefix + "ambient_temperature") is None
+    assert hass.states.get(prefix + "bms_temperature") is None
+    assert hass.states.get(prefix + "cell_count").attributes[
+        "unit_of_measurement"
+    ] == "cells"
     assert hass.states.get(
         "sensor.huawei_esm_bank_maximum_charge_current"
     ).state == "44.6"

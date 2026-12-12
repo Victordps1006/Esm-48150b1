@@ -118,7 +118,9 @@ async def async_read_module_info(
             values["discharge_coefficient"] = raw[0] / 1000
         if _valid(raw[2]) and raw[2] <= 5000:
             values["charge_coefficient"] = raw[2] / 1000
-    if (raw := await read(REGISTER_TEMPERATURES, 3)) is not None:
+    raw = await read(REGISTER_TEMPERATURES, 3)
+    # ESM-48150B1 answers these registers with zeros: not supported.
+    if raw is not None and (raw[0] or raw[2]):
         values["ambient_temperature_c"] = _temperature(raw[0])
         values["bms_temperature_c"] = _temperature(raw[2])
     if (raw := await read(REGISTER_CELL_THRESHOLDS, 8)) is not None:
