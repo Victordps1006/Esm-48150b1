@@ -1,0 +1,259 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This RS485 bus is already configured.",
+      "reconfigure_in_progress": "The integration is still reloading. Wait for initialization to finish, then try again.",
+      "reconfigure_successful": "The RS485 bus configuration was updated."
+    },
+    "error": {
+      "cannot_connect": "Failed to communicate with one or more configured batteries.",
+      "invalid_addresses": "Enter one or more unique addresses from 1 to 247.",
+      "invalid_scan_range": "The scan start address must not be greater than the end address.",
+      "no_devices_found": "No batteries responded. Check the connection or adjust the scan range.",
+      "reconfigure_in_progress": "The integration is still reloading. Wait for initialization to finish, then try again.",
+      "serial_port_unavailable": "The configured serial port could not be opened. Check that the device exists and is accessible to Home Assistant.",
+      "unknown": "Unexpected error."
+    },
+    "progress": {
+      "scan_bus": "Scanning the RS485 bus with safe read-only requests."
+    },
+    "step": {
+      "address_method": {
+        "description": "Choose how battery addresses are added.",
+        "menu_options": {
+          "manual": "Enter addresses manually",
+          "scan": "Scan the RS485 bus"
+        },
+        "title": "Battery addresses"
+      },
+      "manual": {
+        "data": {
+          "slave_addresses": "Slave addresses"
+        },
+        "data_description": {
+          "slave_addresses": "Comma-separated decimal or 0x-prefixed addresses, for example 0xD6, 0xD7."
+        },
+        "description": "Every entered address is validated with safe read-only requests before the entry is created.",
+        "title": "Enter battery addresses"
+      },
+      "scan": {
+        "data": {
+          "scan_addresses": "Addresses to scan",
+          "scan_rounds": "Scan rounds"
+        },
+        "data_description": {
+          "scan_addresses": "Comma-separated decimal or 0x-prefixed addresses. The default matches Huawei's 0xD6–0xDD and 0xE0–0xE7 scan set.",
+          "scan_rounds": "Every selected address is probed once per round, including addresses that already responded."
+        },
+        "description": "Each probe is a safe read of register 0x0000. One valid response is enough to discover a battery.",
+        "title": "Scan the RS485 bus"
+      },
+      "scan_result": {
+        "data": {
+          "slave_addresses": "Discovered batteries"
+        },
+        "data_description": {
+          "slave_addresses": "Select one or more responding batteries to add."
+        },
+        "description": "The listed addresses returned a valid Modbus RTU response.",
+        "title": "Select discovered batteries"
+      },
+      "serial": {
+        "data": {
+          "baudrate": "Baud rate",
+          "enable_control_entities": "Enable advanced control entities",
+          "parity": "Parity",
+          "response_timeout": "Response timeout",
+          "serial_port": "Serial port",
+          "stopbits": "Stop bits"
+        },
+        "data_description": {
+          "response_timeout": "Maximum seconds to receive one complete Modbus RTU response. This is not the polling interval.",
+          "serial_port": "Use a stable /dev/serial/by-id path when available.",
+          "enable_control_entities": "Disabled by default. Enabling allows validated register writes that can change persistent battery settings."
+        },
+        "description": "Configure a local USB or serial RS485 adapter.",
+        "title": "Serial RTU"
+      },
+      "tcp": {
+        "data": {
+          "connect_timeout": "Connection timeout",
+          "host": "Host",
+          "enable_control_entities": "Enable advanced control entities",
+          "port": "Port",
+          "response_timeout": "Response timeout"
+        },
+        "data_description": {
+          "connect_timeout": "Maximum seconds allowed to establish the TCP connection.",
+          "response_timeout": "Maximum seconds to receive one complete Modbus RTU response after connecting. This is not the polling interval.",
+          "enable_control_entities": "Disabled by default. Enabling allows validated register writes that can change persistent battery settings."
+        },
+        "description": "The gateway must transparently forward complete Modbus RTU frames including CRC.",
+        "title": "TCP RTU transparent gateway"
+      },
+      "reconfigure": {
+        "data": {
+          "connection_type": "Connection type"
+        },
+        "description": "Choose the connection type, then validate connection details and battery addresses again. The active integration is paused while the bus is validated or scanned so only one Home Assistant connection can use the RS485 bus.",
+        "title": "Reconfigure Huawei ESM-48100"
+      },
+      "user": {
+        "data": {
+          "connection_type": "Connection type"
+        },
+        "description": "Choose how Home Assistant connects to the RS485 bus.",
+        "title": "Huawei ESM-48100"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "enable_control_entities": "Activar entidades de control avanzado",
+          "keepalive_interval": "Intervalo de mantenimiento",
+          "update_interval": "Intervalo de lectura completa",
+          "full_voltage": "Tensión de bus para batería llena (V)",
+          "module_capacity_kwh": "Capacidad por módulo (kWh)"
+        },
+        "data_description": {
+          "enable_control_entities": "Desactivado por defecto. Si lo activas se permiten escrituras que cambian ajustes permanentes de la batería. No lo actives si no sabes lo que haces.",
+          "keepalive_interval": "Segundos entre lecturas ligeras para mantener los módulos despiertos (recomendado 10).",
+          "update_interval": "Segundos entre lecturas completas de las baterías.",
+          "full_voltage": "El banco cuenta como lleno cuando la tensión de bus de los módulos llega a este valor y todos han dejado de cargar durante 10 minutos.",
+          "module_capacity_kwh": "Energía nominal de un módulo. ESM-48150B1: 7,2 kWh."
+        },
+        "description": "Lectura, seguridad y detección de batería llena.",
+        "title": "Opciones de las baterías Huawei"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "active_alarm": {
+        "name": "Alarma activa"
+      },
+      "bank_full": {
+        "name": "Llena"
+      },
+      "bank_module_offline": {
+        "name": "Módulo sin datos"
+      }
+    },
+    "number": {
+      "charge_limit_coefficient": {
+        "name": "Coeficiente límite de carga"
+      },
+      "default_charge_limit_coefficient": {
+        "name": "Coeficiente límite de carga por defecto"
+      },
+      "discharge_limit_coefficient": {
+        "name": "Coeficiente límite de descarga"
+      }
+    },
+    "sensor": {
+      "battery_current": {
+        "name": "Corriente"
+      },
+      "battery_state": {
+        "name": "Estado de la batería"
+      },
+      "bar_code": {
+        "name": "Código de barras"
+      },
+      "bus_voltage": {
+        "name": "Tensión del bus"
+      },
+      "cell_count": {
+        "name": "Número de celdas"
+      },
+      "cell_temperature": {
+        "name": "Temperatura celda {number}"
+      },
+      "cell_voltage": {
+        "name": "Tensión celda {number}"
+      },
+      "cell_voltage_delta": {
+        "name": "Diferencia entre celdas"
+      },
+      "discharge_ah": {
+        "name": "Capacidad descargada"
+      },
+      "discharge_times": {
+        "name": "Número de descargas"
+      },
+      "electrical_label": {
+        "name": "Etiqueta electrónica"
+      },
+      "highest_cell_temperature": {
+        "name": "Temperatura máxima de celda"
+      },
+      "lowest_cell_temperature": {
+        "name": "Temperatura mínima de celda"
+      },
+      "maximum_cell_voltage": {
+        "name": "Tensión máxima de celda"
+      },
+      "minimum_cell_voltage": {
+        "name": "Tensión mínima de celda"
+      },
+      "pack_voltage": {
+        "name": "Tensión del pack"
+      },
+      "software_version": {
+        "name": "Versión de software"
+      },
+      "state_of_charge": {
+        "name": "Estado de carga"
+      },
+      "state_of_health": {
+        "name": "Estado de salud"
+      },
+      "module_mode": {
+        "name": "Modo del módulo",
+        "state": {
+          "hibernating": "Hibernando",
+          "low_power": "Bajo consumo",
+          "charge": "Carga",
+          "discharge": "Descarga",
+          "standby": "Espera",
+          "unknown": "Desconocido"
+        }
+      },
+      "corrected_state_of_charge": {
+        "name": "Estado de carga corregido"
+      },
+      "lifetime_discharged_energy": {
+        "name": "Energía descargada (vida)"
+      },
+      "bank_corrected_state_of_charge": {
+        "name": "Estado de carga corregido"
+      },
+      "bank_stored_energy": {
+        "name": "Energía almacenada"
+      },
+      "bank_power": {
+        "name": "Potencia"
+      },
+      "bank_imbalance": {
+        "name": "Desequilibrio de celdas"
+      },
+      "bank_lifetime_discharged_energy": {
+        "name": "Energía descargada (vida)"
+      },
+      "bank_modules_online": {
+        "name": "Módulos con datos"
+      }
+    },
+    "switch": {
+      "do1_alarm_action": {
+        "name": "Acción alarma DO1 abierta"
+      },
+      "do2_alarm_action": {
+        "name": "Acción alarma DO2 abierta"
+      }
+    }
+  },
+  "title": "Huawei ESM-48100"
+}

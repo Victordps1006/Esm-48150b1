@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to this integration will be documented in this file.
+
+## 0.2.0 - 2026-12-12 (Victordps1006/Esm-48150b1)
+
+Fork of GImDX/huawei-esm48100-home-assistant 0.1.1 for ESM-48150B1 banks.
+
+- ESM-48150B1: tolerate exception 0xE7 on the electronic label (function 0x41).
+- Retry a failed snapshot once after draining the bus.
+- Start with the modules that answer; retry the silent ones once at startup
+  and reload automatically when they come back.
+- New per-module sensors: module mode (register 0x000E), lifetime discharged
+  energy (0x0342) and corrected state of charge.
+- Corrected SOC: modules whose BMS stops charging before recalibrating get the
+  missing points learned when they are full; stored across restarts.
+- New bank device: corrected SOC, stored energy, power, cell imbalance,
+  lifetime energy (with equivalent cycles), modules online, "Full" and
+  "Module offline" binary sensors.
+- Options: full bus voltage and capacity per module.
+- Spanish translation.
+
+## 0.1.1 - 2026-08-02
+
+- Serialize setup, unload, and reconfiguration lifecycle operations so active
+  coordinator polling cannot race configuration-flow access to the RS485 bus.
+- Show a localized retry message when another reconfiguration or reload is still
+  in progress instead of allowing overlapping scans.
+- Wait for serial transports to close completely before reopening the same port.
+- Require `huawei-esm48100==0.1.1` for matching protocol transport lifecycle
+  serialization.
+
+## 0.1.0 - 2026-07-30
+
+- Initial public release.
+- Add serial RTU and transparent TCP RTU configuration.
+- Add multi-battery discovery, polling, diagnostics, and reconfiguration.
+- Expose pack, cell, alarm, version, bar-code, and electronic-label entities.
+- Add optional allowlisted controls, disabled by default.

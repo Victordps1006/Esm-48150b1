@@ -1,0 +1,16 @@
+{
+  "domain": "huawei_esm48100",
+  "name": "Huawei ESM-48150B1 / ESM-48100",
+  "codeowners": [
+    "@Victordps1006"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Victordps1006/Esm-48150b1",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Victordps1006/Esm-48150b1/issues",
+  "requirements": [
+    "huawei-esm48100==0.1.1"
+  ],
+  "version": "0.2.0"
+}
