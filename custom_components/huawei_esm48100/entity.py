@@ -7,6 +7,14 @@ from . import HuaweiEsm48100ConfigEntry
 from .const import DOMAIN
 from .coordinator import HuaweiEsm48100Coordinator
 
+# Cell groups reported by each model (register 0x010F).
+MODEL_BY_CELL_COUNT = {11: "ESM-48150B1", 15: "ESM-48100B1"}
+
+
+def module_model(cell_count: int) -> str:
+    """Return the module model inferred from its cell count."""
+    return MODEL_BY_CELL_COUNT.get(cell_count, "ESM")
+
 
 class HuaweiEsm48100Entity(CoordinatorEntity[HuaweiEsm48100Coordinator]):
     """Base class for one battery on a shared bus."""
@@ -25,8 +33,8 @@ class HuaweiEsm48100Entity(CoordinatorEntity[HuaweiEsm48100Coordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry.entry_id}:{slave_address}")},
             manufacturer="Huawei",
-            model="ESM-48100",
-            name=f"Huawei ESM-48100 @ 0x{slave_address:02X}",
+            model=module_model(snapshot.cell_count),
+            name=f"Huawei {module_model(snapshot.cell_count)} @ 0x{slave_address:02X}",
             sw_version=snapshot.software_version,
         )
 

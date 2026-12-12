@@ -74,8 +74,8 @@ async def test_setup_creates_two_devices_and_read_only_entities(
     )
     assert len(devices) == 3
     assert {device.name for device in devices} == {
-        "Huawei ESM-48100 @ 0xD6",
-        "Huawei ESM-48100 @ 0xD7",
+        "Huawei ESM-48100B1 @ 0xD6",
+        "Huawei ESM-48100B1 @ 0xD7",
         "Huawei ESM bank",
     }
 
@@ -347,12 +347,46 @@ async def test_spanish_language_keeps_english_entity_ids(
     entry = await _setup_entry(hass, tcp_entry_data, protocol_factory)
 
     ids = {item.entity_id for item in _entries_for_config_entry(hass, entry.entry_id)}
-    assert "sensor.huawei_esm_48100_0xd6_state_of_charge" in ids
-    assert "sensor.huawei_esm_48100_0xd6_cell_3_voltage" in ids
-    assert "sensor.huawei_esm_48100_0xd6_discharge_capacity" in ids
-    assert "binary_sensor.huawei_esm_48100_0xd7_active_alarm" in ids
-    assert "sensor.huawei_esm_48100_0xd6_module_mode" in ids
+    assert "sensor.huawei_esm_48100b1_0xd6_state_of_charge" in ids
+    assert "sensor.huawei_esm_48100b1_0xd6_cell_3_voltage" in ids
+    assert "sensor.huawei_esm_48100b1_0xd6_discharge_capacity" in ids
+    assert "binary_sensor.huawei_esm_48100b1_0xd7_active_alarm" in ids
+    assert "sensor.huawei_esm_48100b1_0xd6_module_mode" in ids
     assert "binary_sensor.huawei_esm_bank_full" in ids
     assert not any("estado" in entity_id for entity_id in ids)
-    state = hass.states.get("sensor.huawei_esm_48100_0xd6_state_of_charge")
+    state = hass.states.get("sensor.huawei_esm_48100b1_0xd6_state_of_charge")
     assert state is not None and state.name.endswith("Estado de carga")
+
+
+async def test_existing_entity_ids_survive_model_rename(
+    hass: Any,
+    tcp_entry_data: dict[str, Any],
+    protocol_factory: Any,
+) -> None:
+    """IDs created as huawei_esm_48100_* keep working after the model rename."""
+    entry = MockConfigEntry(domain=DOMAIN, title="bus", data=tcp_entry_data)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_d6_state_of_charge",
+        config_entry=entry,
+        suggested_object_id="huawei_esm_48100_0xd6_state_of_charge",
+    )
+    with (
+        patch(
+            "custom_components.huawei_esm48100.create_transport",
+            protocol_factory.create_transport,
+        ),
+        patch(
+            "custom_components.huawei_esm48100.create_clients",
+            protocol_factory.create_clients,
+        ),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert registry.async_get("sensor.huawei_esm_48100_0xd6_state_of_charge")
+    state = hass.states.get("sensor.huawei_esm_48100_0xd6_state_of_charge")
+    assert state is not None and state.state == "100"

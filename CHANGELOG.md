@@ -2,6 +2,11 @@
 
 All notable changes to this integration will be documented in this file.
 
+## 0.2.2 - 2026-12-12
+
+- Show the real model: modules reporting 11 cell groups appear as
+  "ESM-48150B1", 15 as "ESM-48100B1". Existing entity IDs are kept.
+
 ## 0.2.1 - 2026-12-12
 
 - Keep English entity IDs (`..._state_of_charge`, `..._active_alarm`…) when Home
