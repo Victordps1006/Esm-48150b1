@@ -2,6 +2,12 @@
 
 All notable changes to this integration will be documented in this file.
 
+## 0.2.1 - 2026-12-12
+
+- Keep English entity IDs (`..._state_of_charge`, `..._active_alarm`…) when Home
+  Assistant runs in Spanish; existing translated IDs are renamed automatically
+  unless the user renamed them. Friendly names stay translated.
+
 ## 0.2.0 - 2026-12-12 (Victordps1006/Esm-48150b1)
 
 Fork of GImDX/huawei-esm48100-home-assistant 0.1.1 for ESM-48150B1 banks.

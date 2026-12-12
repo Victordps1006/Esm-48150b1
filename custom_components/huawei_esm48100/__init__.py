@@ -10,6 +10,7 @@ from huawei_esm48100.transports import RtuTransport
 from .api import create_clients, create_transport
 from .const import PLATFORMS
 from .coordinator import HuaweiEsm48100Coordinator
+from .entity_ids import async_use_english_entity_ids
 
 
 @dataclass(slots=True)
@@ -47,6 +48,7 @@ async def async_setup_entry(
 
     entry.runtime_data = HuaweiEsm48100RuntimeData(transport, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_use_english_entity_ids(hass, entry.entry_id)
     coordinator.entity_addresses = set(coordinator.data.batteries)
     coordinator.start_keepalive()
     return True

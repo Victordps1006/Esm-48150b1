@@ -334,3 +334,25 @@ async def test_unload_failure_keeps_transport_open(
         assert await async_unload_entry(hass, entry) is False
 
     mock_protocol.transport.close.assert_not_awaited()
+
+
+async def test_spanish_language_keeps_english_entity_ids(
+    hass: Any,
+    tcp_entry_data: dict[str, Any],
+    protocol_factory: Any,
+) -> None:
+    """Entity IDs stay English even when Home Assistant runs in Spanish."""
+    hass.config.language = "es"
+
+    entry = await _setup_entry(hass, tcp_entry_data, protocol_factory)
+
+    ids = {item.entity_id for item in _entries_for_config_entry(hass, entry.entry_id)}
+    assert "sensor.huawei_esm_48100_0xd6_state_of_charge" in ids
+    assert "sensor.huawei_esm_48100_0xd6_cell_3_voltage" in ids
+    assert "sensor.huawei_esm_48100_0xd6_discharge_capacity" in ids
+    assert "binary_sensor.huawei_esm_48100_0xd7_active_alarm" in ids
+    assert "sensor.huawei_esm_48100_0xd6_module_mode" in ids
+    assert "binary_sensor.huawei_esm_bank_full" in ids
+    assert not any("estado" in entity_id for entity_id in ids)
+    state = hass.states.get("sensor.huawei_esm_48100_0xd6_state_of_charge")
+    assert state is not None and state.name.endswith("Estado de carga")
