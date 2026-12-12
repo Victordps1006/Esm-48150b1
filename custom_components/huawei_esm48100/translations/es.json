@@ -244,6 +244,30 @@
       },
       "bank_modules_online": {
         "name": "Módulos con datos"
+      },
+      "cell_string_voltage": {
+        "name": "Tensión real de las celdas"
+      },
+      "rated_capacity": {
+        "name": "Capacidad nominal"
+      },
+      "max_charge_current": {
+        "name": "Corriente máxima de carga"
+      },
+      "cell_high_voltage_alarm": {
+        "name": "Alarma de tensión alta de celda"
+      },
+      "pack_high_voltage_alarm": {
+        "name": "Alarma de tensión alta del módulo"
+      },
+      "ambient_temperature": {
+        "name": "Temperatura ambiente"
+      },
+      "bms_temperature": {
+        "name": "Temperatura del BMS"
+      },
+      "bank_max_charge_current": {
+        "name": "Corriente máxima de carga"
       }
     },
     "switch": {

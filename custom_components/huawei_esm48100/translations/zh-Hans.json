@@ -244,6 +244,30 @@
       },
       "bank_modules_online": {
         "name": "Modules online"
+      },
+      "cell_string_voltage": {
+        "name": "Cell string voltage"
+      },
+      "rated_capacity": {
+        "name": "Rated capacity"
+      },
+      "max_charge_current": {
+        "name": "Maximum charge current"
+      },
+      "cell_high_voltage_alarm": {
+        "name": "Cell high voltage alarm"
+      },
+      "pack_high_voltage_alarm": {
+        "name": "Pack high voltage alarm"
+      },
+      "ambient_temperature": {
+        "name": "Ambient temperature"
+      },
+      "bms_temperature": {
+        "name": "BMS temperature"
+      },
+      "bank_max_charge_current": {
+        "name": "Maximum charge current"
       }
     },
     "switch": {

@@ -6,14 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import HuaweiEsm48100ConfigEntry
 from .const import DOMAIN
 from .coordinator import HuaweiEsm48100Coordinator
-
-# Cell groups reported by each model (register 0x010F).
-MODEL_BY_CELL_COUNT = {11: "ESM-48150B1", 15: "ESM-48100B1"}
-
-
-def module_model(cell_count: int) -> str:
-    """Return the module model inferred from its cell count."""
-    return MODEL_BY_CELL_COUNT.get(cell_count, "ESM")
+from .module_info import module_model
 
 
 class HuaweiEsm48100Entity(CoordinatorEntity[HuaweiEsm48100Coordinator]):
@@ -29,12 +22,17 @@ class HuaweiEsm48100Entity(CoordinatorEntity[HuaweiEsm48100Coordinator]):
         """Initialize the entity."""
         super().__init__(entry.runtime_data.coordinator)
         self.slave_address = slave_address
-        snapshot = entry.runtime_data.coordinator.data.batteries[slave_address]
+        data = entry.runtime_data.coordinator.data
+        snapshot = data.batteries[slave_address]
+        info = data.info.get(slave_address)
+        model = module_model(
+            snapshot.cell_count, info.rated_capacity_ah if info else None
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{entry.entry_id}:{slave_address}")},
             manufacturer="Huawei",
-            model=module_model(snapshot.cell_count),
-            name=f"Huawei {module_model(snapshot.cell_count)} @ 0x{slave_address:02X}",
+            model=model,
+            name=f"Huawei {model} @ 0x{slave_address:02X}",
             sw_version=snapshot.software_version,
         )
 

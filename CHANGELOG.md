@@ -2,6 +2,17 @@
 
 All notable changes to this integration will be documented in this file.
 
+## 0.3.0 - 2026-12-12
+
+- Model from the rated capacity register (0x0107), cell-count fallback now
+  also recognises 22S ESM-48150B1 units.
+- New diagnostic sensors per module: rated capacity (with cell layout and
+  nominal energy), maximum charge current (with discharge limit),
+  cell and pack voltage thresholds, ambient and BMS temperature.
+- New sensor per module: cell string voltage (sum of cell groups).
+- New bank sensor: maximum charge current (with power at bus voltage).
+- README: real ESM-48150B1 construction (22 cells, 11S2P, internal DC/DC).
+
 ## 0.2.2 - 2026-12-12
 
 - Show the real model: modules reporting 11 cell groups appear as

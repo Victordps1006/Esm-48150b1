@@ -18,6 +18,7 @@ from huawei_esm48100 import BatterySnapshot
 from . import HuaweiEsm48100ConfigEntry
 from .const import MODULE_MODES
 from .entity import HuaweiEsm48100Entity, HuaweiEsmBankEntity
+from .module_info import cell_layout, module_model
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +128,18 @@ SENSORS = (
         suggested_display_precision=3,
     ),
     EsmSensorDefinition(
+        "cell_string_voltage",
+        lambda data: (
+            None
+            if not data.cell_voltages_v or None in data.cell_voltages_v
+            else round(sum(data.cell_voltages_v), 3)
+        ),
+        "V",
+        SensorDeviceClass.VOLTAGE,
+        SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+    ),
+    EsmSensorDefinition(
         "software_version",
         lambda data: data.software_version,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -171,6 +184,10 @@ async def async_setup_entry(
         entities.extend(
             ModuleExtraSensor(entry, slave_address, description)
             for description in MODULE_EXTRA_SENSORS
+        )
+        entities.extend(
+            ModuleInfoSensor(entry, slave_address, description)
+            for description in MODULE_INFO_SENSORS
         )
     entities.extend(
         BankSensor(entry, description) for description in BANK_SENSORS
@@ -288,7 +305,7 @@ class ExtraSensorDefinition:
     state_class: SensorStateClass | None = None
     precision: int | None = None
     options: list[str] | None = None
-    attributes: Callable[[Any], dict[str, Any]] | None = None
+    attributes: Callable[..., dict[str, Any]] | None = None
 
 
 MODULE_EXTRA_SENSORS = (
@@ -317,6 +334,72 @@ MODULE_EXTRA_SENSORS = (
         SensorDeviceClass.ENERGY,
         SensorStateClass.TOTAL_INCREASING,
         precision=1,
+    ),
+)
+
+def _layout_attributes(info: Any, snapshot: BatterySnapshot) -> dict[str, Any]:
+    model = module_model(snapshot.cell_count, info.rated_capacity_ah)
+    layout, cells = cell_layout(snapshot.cell_count, model)
+    return {
+        "model": model,
+        "cell_layout": layout,
+        "physical_cells": cells,
+        "nominal_energy_kwh": (
+            None
+            if not info.rated_capacity_ah
+            else round(info.rated_capacity_ah * 48 / 1000, 1)
+        ),
+    }
+
+
+MODULE_INFO_SENSORS = (
+    ExtraSensorDefinition(
+        "rated_capacity",
+        lambda info: info.rated_capacity_ah,
+        "Ah",
+        attributes=_layout_attributes,
+    ),
+    ExtraSensorDefinition(
+        "max_charge_current",
+        lambda info: info.max_charge_current_a,
+        "A",
+        SensorDeviceClass.CURRENT,
+        precision=1,
+        attributes=lambda info, _snapshot: {
+            "charge_coefficient_c": info.charge_coefficient,
+            "discharge_coefficient_c": info.discharge_coefficient,
+            "max_discharge_current_a": info.max_discharge_current_a,
+        },
+    ),
+    ExtraSensorDefinition(
+        "cell_high_voltage_alarm",
+        lambda info: info.cell_thresholds_v.get("high_alarm"),
+        "V",
+        SensorDeviceClass.VOLTAGE,
+        precision=3,
+        attributes=lambda info, _snapshot: dict(info.cell_thresholds_v),
+    ),
+    ExtraSensorDefinition(
+        "pack_high_voltage_alarm",
+        lambda info: info.pack_thresholds_v.get("high_alarm"),
+        "V",
+        SensorDeviceClass.VOLTAGE,
+        precision=2,
+        attributes=lambda info, _snapshot: dict(info.pack_thresholds_v),
+    ),
+    ExtraSensorDefinition(
+        "ambient_temperature",
+        lambda info: info.ambient_temperature_c,
+        "°C",
+        SensorDeviceClass.TEMPERATURE,
+        SensorStateClass.MEASUREMENT,
+    ),
+    ExtraSensorDefinition(
+        "bms_temperature",
+        lambda info: info.bms_temperature_c,
+        "°C",
+        SensorDeviceClass.TEMPERATURE,
+        SensorStateClass.MEASUREMENT,
     ),
 )
 
@@ -365,6 +448,21 @@ BANK_SENSORS = (
                 None
                 if bank.lifetime_kwh is None or not bank.capacity_kwh
                 else round(bank.lifetime_kwh / bank.capacity_kwh)
+            )
+        },
+    ),
+    ExtraSensorDefinition(
+        "max_charge_current",
+        lambda bank: bank.max_charge_current_a,
+        "A",
+        SensorDeviceClass.CURRENT,
+        precision=1,
+        attributes=lambda bank: {
+            "max_charge_power_w": (
+                None
+                if bank.max_charge_current_a is None
+                or bank.max_bus_voltage_v is None
+                else round(bank.max_charge_current_a * bank.max_bus_voltage_v)
             )
         },
     ),
@@ -448,3 +546,42 @@ class BankSensor(HuaweiEsmBankEntity, SensorEntity):
         if self.bank is None or self.definition.attributes is None:
             return None
         return self.definition.attributes(self.bank)
+
+
+class ModuleInfoSensor(HuaweiEsm48100Entity, SensorEntity):
+    """A diagnostic per-module sensor read every few minutes."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        entry: HuaweiEsm48100ConfigEntry,
+        slave_address: int,
+        definition: ExtraSensorDefinition,
+    ) -> None:
+        super().__init__(entry, slave_address)
+        self.definition = definition
+        self._attr_unique_id = (
+            f"{entry.entry_id}_{slave_address:02x}_{definition.key}"
+        )
+        self._attr_translation_key = definition.key
+        _apply_definition(self, definition)
+
+    @property
+    def _info(self) -> Any:
+        return self.coordinator.data.info.get(self.slave_address)
+
+    @property
+    def native_value(self) -> Any:
+        """Return the value."""
+        info = self._info
+        return None if info is None else self.definition.value(info)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return attributes."""
+        info = self._info
+        snapshot = self.coordinator.data.batteries.get(self.slave_address)
+        if info is None or snapshot is None or self.definition.attributes is None:
+            return None
+        return self.definition.attributes(info, snapshot)

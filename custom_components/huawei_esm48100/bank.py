@@ -52,6 +52,7 @@ class BankState:
     modules_online: int
     modules_total: int
     offline: tuple[str, ...]
+    max_charge_current_a: float | None = None
 
 
 def _module_power(snapshot: BatterySnapshot) -> float | None:

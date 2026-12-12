@@ -4,7 +4,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from time import monotonic
 
@@ -42,6 +42,7 @@ from .const import (
     REGISTER_MODULE_MODE,
     STORAGE_VERSION,
 )
+from .module_info import ModuleInfo, async_read_module_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ class BusSnapshot:
     last_success_at: datetime
     extras: dict[int, ModuleExtras] = field(default_factory=dict)
     bank: BankState | None = None
+    info: dict[int, ModuleInfo] = field(default_factory=dict)
 
 
 class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
@@ -120,6 +122,7 @@ class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
         self.soc_offsets: dict[int, int] = {}
         self._modes: dict[int, int] = {}
         self._lifetime_wh: dict[int, int] = {}
+        self.module_info: dict[int, ModuleInfo] = {}
         self._poll_count = 0
         self._full_since: float | None = None
         self.entity_addresses: set[int] | None = None
@@ -293,13 +296,20 @@ class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
             full_delay=FULL_DELAY_SECONDS,
         )
         self._full_since = bank.full_since
+        limits = [
+            self.module_info[a].max_charge_current_a
+            for a in successful_addresses
+            if a in self.module_info
+        ]
+        if limits and None not in limits:
+            bank = replace(bank, max_charge_current_a=round(sum(limits), 1))
         if offsets_changed:
             self._save_offsets()
         if (
             self.entity_addresses is not None
             and successful_addresses - self.entity_addresses
         ):
-            _LOGGER.info("New ESM-48100 batteries answered; reloading entities")
+            _LOGGER.info("New ESM modules answered; reloading entities")
             self.entity_addresses = None
             self.hass.config_entries.async_schedule_reload(
                 self.config_entry.entry_id
@@ -314,6 +324,7 @@ class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
             last_success_at=datetime.now(UTC),
             extras=extras,
             bank=bank,
+            info=dict(self.module_info),
         )
 
     async def _async_read_extras(self, addresses: set[int]) -> None:
@@ -334,6 +345,10 @@ class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
                 self._modes.pop(address, None)
             else:
                 self._modes[address] = int(mode)
+            if read_lifetime or address not in self.module_info:
+                self.module_info[address] = await async_read_module_info(
+                    client, self.module_info.get(address)
+                )
             if not read_lifetime and address in self._lifetime_wh:
                 continue
             try:

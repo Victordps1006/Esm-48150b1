@@ -97,6 +97,23 @@ class MockProtocol:
     clients: list[MagicMock]
 
 
+# Values read from a real ESM-48150B1 (0xE1) in December 2026.
+FAKE_REGISTERS = {
+    0x000E: [4],
+    0x0342: [4, 37655],
+    0x0107: [150],
+    0x100B: [680, 540, 149],
+    0x020B: [19, 0, 24],
+    0x1200: [3600, 3500, 3100, 3000, 3900, 3500, 2900, 2500],
+    0x1210: [5400, 5300, 4800, 4700, 5500, 5300, 4420, 4050],
+}
+
+
+async def fake_registers(address: int, count: int, **_kwargs: Any) -> list[int]:
+    """Answer the optional holding registers the integration reads."""
+    return FAKE_REGISTERS[address][:count]
+
+
 @pytest.fixture
 def mock_protocol() -> MockProtocol:
     """Return a protocol surface that cannot perform real I/O."""
@@ -137,6 +154,7 @@ def mock_protocol() -> MockProtocol:
             return_value=make_configuration()
         )
         client.write_control_setting = AsyncMock()
+        client.read_holding_registers = AsyncMock(side_effect=fake_registers)
         clients.append(client)
 
     return MockProtocol(transport=transport, clients=clients)

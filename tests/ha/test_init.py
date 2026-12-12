@@ -60,8 +60,8 @@ async def test_setup_creates_two_devices_and_read_only_entities(
     assert entry.runtime_data.transport is mock_protocol.transport
     assert set(entry.runtime_data.coordinator.data.batteries) == {0xD6, 0xD7}
     entries = _entries_for_config_entry(hass, entry.entry_id)
-    assert len(entries) == 110
-    assert sum(item.entity_id.startswith("sensor.") for item in entries) == 106
+    assert len(entries) == 125
+    assert sum(item.entity_id.startswith("sensor.") for item in entries) == 121
     assert sum(
         item.entity_id.startswith("binary_sensor.") for item in entries
     ) == 4
@@ -74,8 +74,8 @@ async def test_setup_creates_two_devices_and_read_only_entities(
     )
     assert len(devices) == 3
     assert {device.name for device in devices} == {
-        "Huawei ESM-48100B1 @ 0xD6",
-        "Huawei ESM-48100B1 @ 0xD7",
+        "Huawei ESM-48150B1 @ 0xD6",
+        "Huawei ESM-48150B1 @ 0xD7",
         "Huawei ESM bank",
     }
 
@@ -266,7 +266,7 @@ async def test_explicit_controls_create_entities_without_writing(
     entry = await _setup_entry(hass, data, protocol_factory)
 
     entries = _entries_for_config_entry(hass, entry.entry_id)
-    assert len(entries) == 120
+    assert len(entries) == 135
     assert sum(item.entity_id.startswith("number.") for item in entries) == 6
     assert sum(item.entity_id.startswith("switch.") for item in entries) == 4
     for client in mock_protocol.clients:
@@ -347,14 +347,14 @@ async def test_spanish_language_keeps_english_entity_ids(
     entry = await _setup_entry(hass, tcp_entry_data, protocol_factory)
 
     ids = {item.entity_id for item in _entries_for_config_entry(hass, entry.entry_id)}
-    assert "sensor.huawei_esm_48100b1_0xd6_state_of_charge" in ids
-    assert "sensor.huawei_esm_48100b1_0xd6_cell_3_voltage" in ids
-    assert "sensor.huawei_esm_48100b1_0xd6_discharge_capacity" in ids
-    assert "binary_sensor.huawei_esm_48100b1_0xd7_active_alarm" in ids
-    assert "sensor.huawei_esm_48100b1_0xd6_module_mode" in ids
+    assert "sensor.huawei_esm_48150b1_0xd6_state_of_charge" in ids
+    assert "sensor.huawei_esm_48150b1_0xd6_cell_3_voltage" in ids
+    assert "sensor.huawei_esm_48150b1_0xd6_discharge_capacity" in ids
+    assert "binary_sensor.huawei_esm_48150b1_0xd7_active_alarm" in ids
+    assert "sensor.huawei_esm_48150b1_0xd6_module_mode" in ids
     assert "binary_sensor.huawei_esm_bank_full" in ids
     assert not any("estado" in entity_id for entity_id in ids)
-    state = hass.states.get("sensor.huawei_esm_48100b1_0xd6_state_of_charge")
+    state = hass.states.get("sensor.huawei_esm_48150b1_0xd6_state_of_charge")
     assert state is not None and state.name.endswith("Estado de carga")
 
 
@@ -390,3 +390,45 @@ async def test_existing_entity_ids_survive_model_rename(
     assert registry.async_get("sensor.huawei_esm_48100_0xd6_state_of_charge")
     state = hass.states.get("sensor.huawei_esm_48100_0xd6_state_of_charge")
     assert state is not None and state.state == "100"
+
+
+async def test_module_info_sensors(
+    hass: Any,
+    tcp_entry_data: dict[str, Any],
+    protocol_factory: Any,
+) -> None:
+    """Rated capacity, limits and thresholds come from the BMS registers."""
+    entry = MockConfigEntry(domain=DOMAIN, title="bus", data=tcp_entry_data)
+    entry.add_to_hass(hass)
+    with (
+        patch(
+            "custom_components.huawei_esm48100.create_transport",
+            protocol_factory.create_transport,
+        ),
+        patch(
+            "custom_components.huawei_esm48100.create_clients",
+            protocol_factory.create_clients,
+        ),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    prefix = "sensor.huawei_esm_48150b1_0xd6_"
+    capacity = hass.states.get(prefix + "rated_capacity")
+    assert capacity.state == "150"
+    assert capacity.attributes["model"] == "ESM-48150B1"
+    assert capacity.attributes["nominal_energy_kwh"] == 7.2
+    charge = hass.states.get(prefix + "maximum_charge_current")
+    assert charge.state == "22.3"
+    assert charge.attributes["max_discharge_current_a"] == 102.0
+    cell = hass.states.get(prefix + "cell_high_voltage_alarm")
+    assert cell.state == "3.6"
+    assert cell.attributes["overvoltage_protection"] == 3.9
+    pack = hass.states.get(prefix + "pack_high_voltage_alarm")
+    assert pack.state == "54.0"
+    assert pack.attributes["undervoltage_protection"] == 40.5
+    assert hass.states.get(prefix + "ambient_temperature").state == "19.0"
+    assert hass.states.get(prefix + "bms_temperature").state == "24.0"
+    assert hass.states.get(
+        "sensor.huawei_esm_bank_maximum_charge_current"
+    ).state == "44.6"

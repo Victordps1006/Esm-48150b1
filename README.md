@@ -23,7 +23,41 @@ conservando entidades e historial.
   almacenada, potencia, desequilibrio de celdas (mV), energía descargada en
   toda la vida (con ciclos equivalentes), módulos con datos, **Llena** y
   **Módulo sin datos**.
+- **Por módulo (diagnóstico, se lee cada ~10 min):** capacidad nominal,
+  corriente máxima de carga/descarga que permite el BMS, umbrales de alarma y
+  protección de celda y de módulo, temperatura ambiente y del BMS.
+- **Tensión real de las celdas** (suma de los grupos), que sí sigue el estado
+  de carga, a diferencia de la tensión de bus.
+- **Modelo real** en el nombre del dispositivo (por la capacidad que informa
+  el BMS): ESM-48150B1 o ESM-48100B1. Los IDs de entidad existentes no cambian.
 - Traducción al **español**.
+
+## Cómo es por dentro una ESM-48150B1
+
+| Dato | Valor |
+|---|---|
+| Química | LiFePO4 |
+| Capacidad nominal | 150 Ah a 48 V, 7,2 kWh (0,2C, 35 °C) |
+| Celdas | 22, normalmente en **11S2P** (11 grupos de 2 en paralelo); algunas unidades van en 22S |
+| Tensión interna | ~35 V nominal (11 × 3,2 V), ~39 V llena |
+| Convertidor | DC/DC interno bidireccional que adapta la cadena de celdas al bus de 48 V; por eso la tensión de bus no indica el estado de carga |
+| Tensión nominal / de carga (ficha) | 51,2 V / 56,4 V |
+| Corriente máx. (ficha) | 100 A carga / 100 A descarga a 35 °C |
+| Límite de carga por defecto del BMS | 0,149C ≈ 22 A |
+| Ciclos | 3500 al 85 % de profundidad, 35 °C |
+| Peso y medidas | ~65 kg, 442 × 560 × 130 mm |
+| Antirrobo | Giroscopio y bloqueo por software si no ve el controlador Huawei |
+
+Por eso Home Assistant muestra **11 "celdas"**: el BMS informa de 11 grupos;
+cada uno son dos celdas físicas en paralelo.
+
+Umbrales leídos de módulos reales: celda 3,60 V alarma / 3,90 V protección,
+2,50 V protección baja; módulo 54,0 V alarma / 55,0 V protección, 40,5 V
+protección baja.
+
+Fuentes: ficha técnica de Huawei, documentación Modbus de
+[williamsioSapo/Huawei_Battery_monitor](https://github.com/williamsioSapo/Huawei_Battery_monitor)
+y desmontajes publicados en diysolarforum.com.
 
 ### Estado de carga corregido
 
