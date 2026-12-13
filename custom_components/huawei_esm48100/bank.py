@@ -16,7 +16,13 @@ from dataclasses import dataclass
 
 from huawei_esm48100 import BatterySnapshot
 
-from .const import BANK_FULL_CURRENT_A, MODULE_FULL_CURRENT_A, MODULE_MODES
+from .const import (
+    BANK_FULL_CURRENT_A,
+    CELL_FULL_VOLTAGE,
+    MAX_SOC_OFFSET,
+    MODULE_FULL_CURRENT_A,
+    MODULE_MODES,
+)
 
 MODE_DISCHARGE = 3
 CHARGING_POWER_W = 50.0
@@ -84,10 +90,17 @@ def compute_bank(
     power = sum(powers) if powers else None
     charging = power is not None and power > CHARGING_POWER_W
 
+    def cells_full(snapshot: BatterySnapshot) -> bool:
+        high = snapshot.maximum_cell_voltage_v
+        return high is not None and high >= CELL_FULL_VOLTAGE
+
     def mode_full(address: int, snapshot: BatterySnapshot) -> bool:
+        # Mode 3 with no current also happens mid-range when the charge power
+        # is low (the DC/DC idles), so the cells must confirm it is full.
         current = snapshot.current_a
         return (
             charging
+            and cells_full(snapshot)
             and modes.get(address) == MODE_DISCHARGE
             and current is not None
             and abs(current) <= MODULE_FULL_CURRENT_A
@@ -102,6 +115,7 @@ def compute_bank(
         enough
         and max_bus is not None
         and max_bus >= full_voltage
+        and any(cells_full(snapshot) for snapshot in batteries.values())
         and all(
             mode_full(address, snapshot)
             or (
@@ -123,7 +137,7 @@ def compute_bank(
         full = bank_full or mode_full(address, snapshot)
         soc = snapshot.state_of_charge
         if soc is not None:
-            if full:
+            if full and 100 - soc <= MAX_SOC_OFFSET:
                 offset = max(0, 100 - soc)
                 if offsets.get(address) != offset:
                     offsets[address] = offset

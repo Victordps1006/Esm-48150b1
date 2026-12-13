@@ -10,12 +10,16 @@ from tests.ha.conftest import make_snapshot
 ADDRS = [0xD6, 0xD7]
 
 
-def _snap(address: int, soc: int, current: float, bus: float = 53.2):
+def _snap(
+    address: int, soc: int, current: float, bus: float = 53.2, cell: float = 3.52
+):
     return replace(
         make_snapshot(address),
         state_of_charge=soc,
         current_a=current,
         bus_voltage_v=bus,
+        cell_voltages_v=(cell,) * 11,
+        cell_count=11,
     )
 
 
@@ -95,8 +99,38 @@ def test_imbalance_lifetime_and_offline() -> None:
     assert bank.lifetime_kwh == 603.2
     assert bank.imbalance_mv is None
 
-    both = {0xD6: _snap(0xD6, 90, 0.0, 51.0), 0xD7: _snap(0xD7, 90, 0.0, 51.0)}
+    both = {
+        a: replace(make_snapshot(a), state_of_charge=90, bus_voltage_v=51.0)
+        for a in ADDRS
+    }
     _, bank, _ = _run(both, {}, {})
     assert bank.imbalance_mv == 16
     assert bank.capacity_kwh == 14.4
     assert bank.stored_kwh == 13.0
+
+
+def test_idle_module_mid_range_is_not_full() -> None:
+    """Morning charge at low power: an idle module in mode 3 is not full."""
+    offsets: dict[int, int] = {}
+    batteries = {
+        0xD6: _snap(0xD6, 63, 3.9, 50.1, cell=3.31),
+        0xD7: _snap(0xD7, 46, 0.0, 50.1, cell=3.31),
+    }
+    extras, bank, changed = _run(batteries, {0xD6: 2, 0xD7: 3}, offsets)
+
+    assert not changed
+    assert offsets == {}
+    assert not extras[0xD7].full
+    assert extras[0xD7].corrected_soc == 46
+    assert not bank.full_candidate
+
+
+def test_absurd_offset_is_not_learned() -> None:
+    """More than 40 missing points is a misdetection, not a lagging BMS."""
+    offsets: dict[int, int] = {}
+    batteries = {0xD6: _snap(0xD6, 100, 4.0), 0xD7: _snap(0xD7, 50, 0.0)}
+    extras, _, changed = _run(batteries, {0xD6: 2, 0xD7: 3}, offsets)
+
+    assert not changed
+    assert offsets == {}
+    assert extras[0xD7].corrected_soc == 50

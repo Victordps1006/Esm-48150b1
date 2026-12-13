@@ -49,6 +49,11 @@ DEFAULT_MODULE_CAPACITY = 7.2
 FULL_DELAY_SECONDS = 600
 MODULE_FULL_CURRENT_A = 0.5
 BANK_FULL_CURRENT_A = 2.0
+# A module only counts as full with its highest cell at or above this.
+# Real ESM-48150B1: cells stop at 3.50-3.54 V; 3.30 V in mid range.
+CELL_FULL_VOLTAGE = 3.45
+# A learned offset above this is treated as a misdetection.
+MAX_SOC_OFFSET = 40
 LIFETIME_READ_EVERY = 20
 INITIAL_RETRY_DELAY = 2.0
 REGISTER_MODULE_MODE = 0x000E

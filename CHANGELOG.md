@@ -2,6 +2,15 @@
 
 All notable changes to this integration will be documented in this file.
 
+## 0.3.2 - 2026-12-13
+
+- Fix: a module idling in discharge mode at low charge power was taken as
+  full and learned a wrong SOC offset (e.g. 63 % shown as 100 %). A module
+  now only counts as full when its highest cell is at or above 3.45 V, the
+  bank "full" needs a cell at that level too, and offsets above 40 points
+  are never learned.
+- Offsets learned by 0.2.x-0.3.1 are discarded once (new storage file).
+
 ## 0.3.1 - 2026-12-12
 
 - Ambient and BMS temperature are not created when the module answers

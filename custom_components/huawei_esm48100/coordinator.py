@@ -117,7 +117,7 @@ class HuaweiEsm48100Coordinator(DataUpdateCoordinator[BusSnapshot]):
             runtime_config.get(CONF_MODULE_CAPACITY, DEFAULT_MODULE_CAPACITY)
         )
         self._store: Store[dict[str, int]] = Store(
-            hass, STORAGE_VERSION, f"{DOMAIN}.soc_offsets.{entry.entry_id}"
+            hass, STORAGE_VERSION, f"{DOMAIN}.soc_offsets_v2.{entry.entry_id}"
         )
         self.soc_offsets: dict[int, int] = {}
         self._modes: dict[int, int] = {}
