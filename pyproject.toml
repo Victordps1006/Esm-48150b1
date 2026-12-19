@@ -7,6 +7,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 88
 target-version = "py314"
+extend-exclude = ["esphome"]
 
 [tool.ruff.lint]
 select = ["ASYNC", "B", "E", "F", "I", "RUF", "UP"]

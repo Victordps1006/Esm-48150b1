@@ -1,0 +1,80 @@
+# Fase 1: pasarela RS485 <-> WiFi para las Huawei ESM-48150B1
+# Placa: LilyGo T-CAN485 (ESP32). Solo hace de "cable": la integración
+# de Home Assistant se conecta por TCP en vez de por USB.
+# NO usa el CAN y NO toca el Deye.
+
+esphome:
+  name: huawei-pasarela
+  friendly_name: Huawei pasarela
+  on_boot:
+    priority: 800
+    then:
+      - output.turn_on: boost_5v      # ME2107: alimentación del RS485/CAN
+      - output.turn_on: rs485_on      # MAX13487E encendido (shutdown = HIGH)
+      - output.turn_on: rs485_re      # MAX13487E en modo automático
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 0          # el puerto serie USB no se usa para logs
+
+api:
+  encryption:
+    key: !secret api_key_pasarela
+
+ota:
+  - platform: esphome
+    password: !secret ota_pasarela
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none   # sin ahorro: menos cortes y menos latencia
+  ap:
+    ssid: "Huawei-pasarela"
+
+captive_portal:
+
+external_components:
+  # Copia arreglada para ESPHome 2026.12 (el original de oxan no compila)
+  - source: github://Victordps1006/Esm-48150b1@main
+    components: [stream_server]
+    refresh: 1d
+
+output:
+  - platform: gpio
+    pin: GPIO16
+    id: boost_5v
+  - platform: gpio
+    pin: GPIO19
+    id: rs485_on
+  - platform: gpio
+    pin: GPIO17
+    id: rs485_re
+
+uart:
+  id: bus_huawei
+  tx_pin: GPIO22
+  rx_pin: GPIO21
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+stream_server:
+  uart_id: bus_huawei
+  port: 8899
+
+sensor:
+  - platform: wifi_signal
+    name: "Señal WiFi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Tiempo encendida"
+
+binary_sensor:
+  - platform: status
+    name: "Conectada"
